@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 64" shape-rendering="crispEdges">
+  <defs>
+    <g id="turf">
+      <path fill="#906041" d="M0 4 8 8v9l-8-4z"/>
+      <path fill="#603f3a" d="M8 8l8-4v9l-8 4z"/>
+      <path fill="#cf9358" d="M1 9l3 1.5v2L1 11zm4 4 2 1v2l-2-1z"/>
+      <path fill="#6dbe48" d="M0 4l8 4v4l-3-1.5V9L2 7.5V9L0 8z"/>
+      <path fill="#30834a" d="M8 8l8-4v3l-2 1v2l-3 1.5V10L8 11.5z"/>
+      <path fill="#b7ef65" d="M0 4 8 0l8 4-8 4z"/>
+      <path fill="#8ad84b" d="m4 4 3-1.5L10 4 7 5.5zm5 1 2-1 2 1-2 1z"/>
+    </g>
+    <g id="leaves">
+      <path fill="#378a46" d="M0 5l10 5v8L0 13z"/>
+      <path fill="#226341" d="m10 10 10-5v8l-10 5z"/>
+      <path fill="#66be48" d="m0 5 4 2v3L0 8zm5 4 3 1.5v3L5 12zm-4 1 2 1v2l-2-1z"/>
+      <path fill="#18463b" d="m10 15 5-2.5v2l5-2.5v1l-10 5zm6-6 3-1.5v2L16 11z"/>
+      <path fill="#489d44" d="M10 10l4-2v3l-4 2z"/>
+      <path fill="#86d84b" d="m0 5 10-5 10 5-10 5z"/>
+      <path fill="#b9ec61" d="m0 5 10-5 3 1.5-4 2L6 2 4 3l3 1.5L3 6.5zm8 1 3-1.5L14 6l-3 1.5z"/>
+      <path fill="#60bc47" d="m7 8.5 3-1.5 3 1.5-3 1.5zM13 5l4-2 3 2-4 2z"/>
+    </g>
+    <g id="flower">
+      <path fill="#297641" d="M0 0h1v6H0V4h-2V2h2zm1 3h2v2H1z"/>
+      <path fill="currentColor" d="M-2-1h1v-1h3v1h1v2H2v1h-3V1h-1z"/>
+      <path fill="#ffcb45" d="M-1 0h2v1h-2z"/>
+    </g>
+    <path id="spark" d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/>
+  </defs>
+
+  <g fill="#8cebad">
+    <use href="#spark" x="20" y="16"/>
+    <use href="#spark" x="84" y="8"/>
+    <use href="#spark" x="93" y="43"/>
+    <path d="M12 40h2v2h-2zm87-20h2v2h-2zM34 9h1v1h-1z"/>
+  </g>
+  <path fill="#637d78" d="M8 24h2v2H8zm25 30h2v2h-2zm76-19h2v2h-2zM76 5h1v1h-1zM23 51h1v1h-1z"/>
+  <use href="#turf" transform="translate(17 30) scale(.75)"/>
+  <use href="#turf" transform="translate(91 24) scale(.625)"/>
+  <use href="#turf" transform="translate(80 49) scale(.375)"/>
+
+  <!-- Stone and earth under the grass -->
+  <path fill="#666370" d="M34 31 60 44v19l-8-4v-4l-8-4v-4l-10-5z"/>
+  <path fill="#403e52" d="m60 44 26-13v10l-8 4v4l-6 3v5l-12 6z"/>
+  <path fill="#928693" d="m44 42 6 3v3l-6-3zm8 11 5 2.5v3L52 56z"/>
+  <path fill="#2e3043" d="m60 58 6-3v5l-6 3zm10-11 6-3v4l-6 3z"/>
+  <path fill="#ad6845" d="M32 29 60 43v11l-6-3v2l-10-5v-5l-4-2v4l-8-4z"/>
+  <path fill="#70433b" d="m60 43 28-14v11l-8 4v-3l-4 2v3l-10 5v-2l-6 3z"/>
+  <path fill="#e69b56" d="m32 36 5 2.5v3l-5-2.5zm14 7 4 2v3l-4-2zm9 4 4 2v3l-4-2z"/>
+  <path fill="#864937" d="m40 38 4 2v3l-4-2zm10 7 5 2.5v2L50 47z"/>
+  <path fill="#925337" d="m62 46 4-2v4l-4 2zm8-1 5-2.5V46l-5 2.5zm10-7 6-3v3l-6 3z"/>
+  <path fill="#6bbc3c" d="M32 29 60 43v5l-8-4v2l-5-2.5V40l-6-3v-2l-5-2v3l-4-2z"/>
+  <path fill="#378243" d="m60 43 28-14v6l-5 2.5v-3L77 38v3l-5 2.5V41l-6 3v-1l-6 3z"/>
+  <path fill="#8bd840" d="m37 31 7 3.5v3L37 34zm14 7 6 3v3l-6-3z"/>
+  <path fill="#8ddb49" d="m32 29 28-14 28 14-28 14z"/>
+  <path fill="#c6f566" d="m32 29 6-3 4 2-3 1.5 9 4.5-4 1zm14 7 4-2 6 3-4 2zm9 4 6-3 5 3-6 3zm14-16 4-2 7 3.5-4 2z"/>
+  <path fill="#5bbb48" d="m39 26 17-8.5L77 28l-16 8-7-3.5 4-2L49 26l-5 2.5zm29 9 6-3 4 2-6 3z"/>
+  <path fill="#3a9646" d="m44 25 10-5 12 6-10 5z"/>
+
+  <!-- Tree and wildflowers -->
+  <path fill="#a7693e" d="m49 12 6 3v18l-6-3z"/>
+  <path fill="#593530" d="m55 15 6-3v18l-6 3zm-5 5 3 1v9l-3-1z"/>
+  <use href="#leaves" x="51" y="7"/>
+  <use href="#leaves" x="37" y="6"/>
+  <use href="#leaves" x="45" y="10"/>
+  <use href="#leaves" x="44" y="0"/>
+  <path fill="#479840" d="M39 31v-5h2v3h2v-5h2v7zm22 7v-6h2v4h2v-2h2v4zm18-9v-4h2v4z"/>
+  <use href="#flower" x="71" y="22" color="#fffbe1"/>
+  <use href="#flower" x="76" y="26" color="#ff7565"/>
+  <use href="#flower" x="68" y="28" color="#ff565d"/>
+  <use href="#flower" x="48" y="29" color="#fffbe1"/>
+</svg>

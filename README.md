@@ -1,6 +1,6 @@
 # CoolMCTools
 
-[Open the Minecraft Java pack editor](https://coolmctools.github.io/)
+[Open the Minecraft Java pack editor](https://coolmctools.github.io/packs/)
 
 Create an empty resource pack or datapack, or drop a pack ZIP into the editor. Only `pack.mcmeta` is generated automatically. Choose **+** beside the pack name for another project. Use **Pack settings** to choose a version or range, set an icon and preview the pack listing. Projects save in this browser. Export a ZIP to keep a separate copy. PNGs in that ZIP combine all visible layers.
 

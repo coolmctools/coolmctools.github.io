@@ -20,14 +20,14 @@ try {
     [1280, 720, 0.9],
   ]) {
     const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor })
-    await p.goto(url)
+    await p.goto(new URL('/', url).href)
     await p.waitForSelector('h1')
     const audit = async (label) => {
       const result = await p.evaluate(async () => {
         await document.fonts.ready
         const issues = []
         for (const e of document.querySelectorAll(
-          'h1,header,main,button,label,footer,.newPack,.switch,.toolbar,.model,.fields,.preview,.settingsGrid,.tabheader,small,strong,.start section,select',
+          'h1,header,main,button,label,footer,.newPack,.switch,.toolbar,.model,.fields,.preview,.settingsGrid,.tabheader,small,strong,.start section,select,.home a,.home p',
         )) {
           if (!e.clientWidth || !e.clientHeight) continue
           const style = getComputedStyle(e)
@@ -54,6 +54,12 @@ try {
       if (result.length)
         console.log(width, deviceScaleFactor, label, JSON.stringify(result).slice(0, 450))
     }
+    await audit('home')
+    if (width === 320 || width === 390)
+      await p.screenshot({ path: '.artifacts/home-' + width + '.png', scale: 'css' })
+    await p.getByRole('link', { name: 'Pack Editor' }).click()
+    await p.waitForURL(new URL('/packs/', url).href)
+    await p.getByPlaceholder('Pack name').waitFor()
     await audit('start')
     await p.getByPlaceholder('Pack name').fill('Smooth text')
     await p.getByRole('button', { name: 'Create pack', exact: true }).click()

@@ -96,8 +96,10 @@ export function Start({ open }: { open: (pack: Pack) => void }) {
     >
       <section>
         <h1>
-          <img src="/mark.svg" alt="" />
-          CoolMCTools
+          <a href="/" title="CoolMCTools home">
+            <img src="/mark.svg" alt="" />
+            CoolMCTools
+          </a>
         </h1>
         <fieldset disabled={busy}>
           <NewPack open={open} />

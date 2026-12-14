@@ -16,7 +16,12 @@ page.on('pageerror', (e) => {
   console.error(e)
 })
 page.setDefaultTimeout(5500)
-const url = live || server.resolvedUrls.local[0]
+const home = new URL('/', live || server.resolvedUrls.local[0]).href
+const url = new URL('/packs/', home).href
+const enter = async () => {
+  await page.getByRole('link', { name: 'Pack Editor' }).click()
+  await page.waitForURL(url)
+}
 const btn = (name) => page.getByRole('button', { name, exact: true }).first()
 const click = (name) => btn(name).click()
 const shot = async (name) => {
@@ -50,8 +55,16 @@ const pixel = () =>
 const saved = () => page.getByText('Saved locally').waitFor()
 mkdirSync('.artifacts', { recursive: true })
 try {
-  await page.goto(url)
+  await page.goto(home)
+  await page.evaluate(() => document.fonts.ready.then(() => true))
+  assert.equal(await page.locator('nav a').count(), 1)
+  assert(await page.locator('.island').evaluate((img) => img.naturalWidth > 0))
+  await shot('home')
+  await enter()
   await page.getByRole('heading', { name: 'CoolMCTools' }).waitFor()
+  await page.getByRole('link', { name: 'CoolMCTools' }).click()
+  await page.waitForURL(home)
+  await enter()
   await page.evaluate(() => document.fonts.ready.then(() => true))
   assert(await page.evaluate(() => document.fonts.check('16px Mojangles')))
   assert.equal(await page.locator('.treeRow').count(), 0)
@@ -59,6 +72,11 @@ try {
   await page.getByPlaceholder('Pack name').fill('Test resource')
   await click('Create pack')
   await saved()
+  await page.getByRole('link', { name: 'CoolMCTools home' }).click()
+  await page.waitForURL(home)
+  await enter()
+  await page.getByText('Test resource', { exact: true }).first().waitFor()
+  console.log('PASS homepage, /packs/ and returning to a saved pack')
   const empty = await zip()
   assert.deepEqual(Object.keys(empty.files), ['pack.mcmeta'])
   assert.equal(empty.meta.pack.description, '')

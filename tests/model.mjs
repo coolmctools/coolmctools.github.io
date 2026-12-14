@@ -35,7 +35,7 @@ try {
     await click('Import file')
     await page.locator('.scene canvas').waitFor()
   }
-  await page.goto(process.env.TEST_URL || server.resolvedUrls.local[0])
+  await page.goto(new URL('/packs/', process.env.TEST_URL || server.resolvedUrls.local[0]).href)
   await page.getByPlaceholder('Pack name').fill('Studio')
   await click('Create pack')
   await upload('native.cmtmodel', Buffer.from(JSON.stringify(bundle)))

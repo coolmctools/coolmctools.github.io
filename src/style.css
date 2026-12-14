@@ -180,6 +180,16 @@ header {
   background: #1b1c21;
   flex-shrink: 0;
 }
+.brand,
+.start h1 a {
+  padding: 0;
+  border: none;
+}
+.brand:hover,
+.start h1 a:hover {
+  background: transparent;
+  color: var(--green);
+}
 .brand {
   display: flex;
   align-items: center;
@@ -1270,7 +1280,8 @@ pre {
   }
 }
 
-.start {
+.start,
+.home {
   align-items: center;
   justify-content: safe center;
   padding: 24px 16px;
@@ -1287,11 +1298,13 @@ pre {
   box-shadow: 0 12px 42px #0004;
   border-radius: 10px;
 }
-.start h1 {
+.start h1 a {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
+}
+.start h1 {
   font-size: var(--mc-logo);
   font-weight: 400;
   margin: 0 0 27px;

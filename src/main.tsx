@@ -379,10 +379,10 @@ function Editor({
       }}
     >
       <header>
-        <div className="brand">
-          <img src="/mark.svg" />
+        <a className="brand" href="/" aria-label="CoolMCTools home" title="CoolMCTools home">
+          <img src="/mark.svg" alt="" />
           <strong>CoolMCTools</strong>
-        </div>
+        </a>
         <i />
         <Btn className="project" title="Switch or create pack" onClick={() => action('My packs')}>
           <FolderOpen />

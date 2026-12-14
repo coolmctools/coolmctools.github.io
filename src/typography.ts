@@ -9,6 +9,7 @@ function updateType() {
     body: 17,
     title: 22,
     logo: 34,
+    home: 50,
     preview: 20,
   })) {
     const px = size(target)
