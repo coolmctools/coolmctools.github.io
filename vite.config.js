@@ -5,7 +5,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {
-      input: ['index.html', 'packs/index.html'],
+      input: ['index.html', 'packs/index.html', 'capes/index.html'],
     },
   },
 })

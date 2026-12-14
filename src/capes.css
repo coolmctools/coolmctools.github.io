@@ -1,0 +1,347 @@
+.capes header h1 {
+  font-size: var(--mc-title);
+  color: var(--green);
+  font-weight: 400;
+  margin: 0 12px 0 0;
+  white-space: nowrap;
+}
+.capeName {
+  max-width: min(22vw, 260px);
+}
+.capePreview {
+  flex: 0 0 clamp(245px, 21vw, 345px);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 0 16px 16px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.previewTitle {
+  min-height: 52px;
+}
+.stage {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  min-height: 200px;
+  max-height: 460px;
+  background: radial-gradient(ellipse at center, #242833, #131419);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+  overflow: hidden;
+  user-select: none;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.turntable,
+.solid,
+.hanger,
+.plane {
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.turntable {
+  left: 50%;
+  top: 50%;
+  font-size: min(5cqh, 5.3cqw);
+}
+.dressed {
+  font-size: min(2.7cqh, 4.1cqw);
+}
+.dressed .hanger {
+  transform: translateZ(4.2em) rotateX(-10deg);
+}
+.solid {
+  transform: translate3d(calc(var(--x) * 1em), calc(var(--y) * 1em), calc(var(--z) * 1em));
+}
+.plane {
+  width: calc(var(--w) * 1em);
+  height: calc(var(--h) * 1em);
+  backface-visibility: hidden;
+  transform: translate(-50%, -50%) rotateY(var(--yaw, 0deg)) rotateX(var(--pitch, 0deg))
+    translateZ(calc(var(--depth, var(--d)) * 0.5em));
+}
+.Inside {
+  --yaw: 180deg;
+}
+.Left,
+.Right {
+  width: calc(var(--d) * 1em);
+  --depth: var(--w);
+}
+.Left {
+  --yaw: -90deg;
+}
+.Right {
+  --yaw: 90deg;
+}
+.Top,
+.Bottom {
+  height: calc(var(--d) * 1em);
+  --depth: var(--h);
+}
+.Top {
+  --pitch: 90deg;
+}
+.Bottom {
+  --pitch: -90deg;
+}
+.Bottom canvas {
+  transform: scaleY(-1);
+}
+.plane canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  display: block;
+  background-size: 1em 1em;
+  box-shadow: inset 0 0 0 1px #ffffff21;
+}
+.dressed .plane canvas {
+  background: transparent;
+  box-shadow: none;
+}
+.solid:where(:not(.cloth)) .plane {
+  background: #545d70;
+  box-shadow: inset 0 0 0 0.09em #0002;
+}
+.head .plane {
+  background: #8d97a8;
+}
+.leg .plane {
+  background: #384053;
+}
+.plane:is(.Left, .Right) {
+  filter: brightness(0.76);
+}
+.plane.Top {
+  filter: brightness(1.18);
+}
+.plane.Bottom {
+  filter: brightness(0.66);
+}
+.modelToggle {
+  justify-content: space-between;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+  gap: 0;
+}
+.modelToggle small,
+.modelToggle button {
+  font-size: var(--mc-compact);
+}
+.modelToggle button {
+  gap: 4px;
+}
+.faceList,
+.capeList {
+  display: grid;
+  gap: 3px;
+}
+.faceList {
+  padding-top: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.faceList button,
+.capeList button {
+  min-height: 40px;
+  gap: 10px;
+}
+.faceList small,
+.regionSize {
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+.mini {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  grid-template: 24px / 24px;
+  place-items: center;
+}
+.mini canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  border-radius: 3px;
+}
+.mini .checker {
+  background-size: 6px 6px;
+}
+.faceList small {
+  white-space: nowrap;
+}
+@media (max-width: 1300px) {
+  .faceList button {
+    gap: 6px;
+    padding: 4px;
+  }
+  .modelToggle button {
+    padding-inline: 3px;
+  }
+  .modelToggle button svg {
+    display: none;
+  }
+  .modelToggle small {
+    line-height: 1.15;
+  }
+}
+.regionBar {
+  min-height: 52px;
+  padding: 0 12px;
+  gap: 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.regionBar select {
+  width: auto;
+  padding: 5px 9px;
+}
+.regionBar button {
+  color: var(--green);
+}
+.showPreview,
+.hidePreview {
+  display: none;
+}
+.capes .toolbar {
+  overflow: auto;
+}
+.capes .toolbar > * {
+  flex-shrink: 0;
+}
+.capes .toolbar .grow {
+  flex-shrink: 1;
+}
+.capes .toolbar .step span {
+  min-width: 3.3em;
+}
+.capes .modal .manage {
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.capes .modal hr {
+  margin: 12px 0;
+}
+.capeList {
+  grid-template-columns: minmax(0, 1fr);
+}
+.capeList small {
+  white-space: nowrap;
+}
+.capes .modal form .primary {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+}
+@media (max-height: 750px) {
+  .faceList button {
+    min-height: 32px;
+    padding-block: 3px;
+  }
+  .modelToggle {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 1150px) {
+  .capes .dimensions {
+    display: none;
+  }
+}
+@media (max-width: 970px) {
+  .capes .pixel .inspector.open {
+    top: 99px;
+  }
+  .capes .toolbar .label {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .showPreview,
+  .hidePreview {
+    display: flex;
+  }
+  .capePreview {
+    display: none;
+  }
+  .capePreview.visible {
+    display: flex;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(335px, 94%);
+    z-index: 10;
+  }
+  .capes .shade {
+    display: block;
+    z-index: 9;
+  }
+  .capes header {
+    flex-wrap: nowrap;
+    height: 56px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .capes header .brand strong {
+    display: none;
+  }
+  .capes header h1 {
+    margin: 0;
+  }
+  .regionBar {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .regionBar .regionSize {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .capes header {
+    height: auto;
+    min-height: 54px;
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+  .capes header h1 {
+    font-size: var(--mc-body);
+  }
+  .capes header .brand {
+    margin: 0;
+  }
+  .capes .capeName {
+    max-width: 95px;
+    gap: 2px;
+  }
+  .capes header .outline,
+  .capes header .primary {
+    padding: 5px;
+    min-height: 32px;
+  }
+  .capes .toolbar button.smallOnly {
+    position: sticky;
+    right: 0;
+    background: var(--panel);
+    color: var(--green);
+  }
+  .capes .toolbar i {
+    display: none;
+  }
+  .capes .tools {
+    max-height: calc(100% - 85px);
+  }
+}
+@media (max-width: 435px) {
+  .capes header h1 {
+    display: none;
+  }
+  .capes .capeName {
+    max-width: calc(100vw - 205px);
+  }
+}

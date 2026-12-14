@@ -4,6 +4,12 @@
 
 Create an empty resource pack or datapack, or drop a pack ZIP into the editor. Only `pack.mcmeta` is generated automatically. Choose **+** beside the pack name for another project. Use **Pack settings** to choose a version or range, set an icon and preview the pack listing. Projects save in this browser. Export a ZIP to keep a separate copy. PNGs in that ZIP combine all visible layers.
 
+## Cape Editor
+
+[Open the Cape Editor](https://coolmctools.github.io/capes/) to paint a blank cape or drop in a PNG. Import a 64 × 32 texture, a 22 × 17 layout, or a 10 × 16 outside design at up to 16 times the base resolution. **Wrap** mirrors the outside onto the lining and replaces the four edges of the current layer. Choose **Full texture** to edit the entire sheet. Drag the preview to turn it or toggle **Model** to see the fit.
+
+Click the cape name to rename, duplicate, switch or delete local drafts. **Export PNG** combines visible layers for compatible tools and mods. The editor cannot equip capes on Minecraft accounts.
+
 ## Blockbench
 
 1. In CoolMCTools, open a model and choose **Blockbench**. Download the plugin and **Model with textures**.

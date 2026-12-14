@@ -67,7 +67,7 @@ mkdirSync('.artifacts', { recursive: true })
 try {
   await page.goto(home)
   await page.evaluate(() => document.fonts.ready.then(() => true))
-  assert.equal(await page.locator('nav a').count(), 1)
+  assert.equal(await page.locator('nav a').count(), 2)
   await checkLogo('.homeLogo', 'e2.png')
   const packsIcon = await checkLogo('a[href="/packs/"] img', '8218418492.png')
   const icon = () => page.locator('link[rel=icon]').evaluate((link) => link.href)

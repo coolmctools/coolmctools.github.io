@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useLayoutEffect, type PointerEvent } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect, type PointerEvent, type ReactNode } from 'react'
 import {
   Pencil,
   Eraser,
@@ -94,10 +94,16 @@ export default function Pixel({
   file,
   path,
   onChange,
+  region,
+  onPreview,
+  regionBar,
 }: {
   file: Asset
   path: string
   onChange: (a: Asset) => void
+  region?: readonly [number, number, number, number]
+  onPreview?: (sheet: HTMLCanvasElement) => void
+  regionBar?: (edit: (operation: (layer: HTMLCanvasElement) => void) => void) => ReactNode
 }) {
   const [layers, setLayers] = useState<Layer[]>(
     () => file.layers || [{ name: 'Background', url: file.url! }],
@@ -108,7 +114,7 @@ export default function Pixel({
   const [color, pick] = useState('#57ecf5'),
     [back, setBack] = useState('#182638'),
     [coords, setCoords] = useState(hsv(color))
-  const [grid, setGrid] = useState(false),
+  const [grid, setGrid] = useState(!!region),
     [mx, mirrorX] = useState(false),
     [my, mirrorY] = useState(false),
     [space, hold] = useState(false)
@@ -116,7 +122,7 @@ export default function Pixel({
     [zoom, scale] = useState(0),
     [fit, setFit] = useState(1),
     [dims, dimension] = useState([0, 0])
-  const [w, h] = dims,
+  const [ox, oy, w, h] = region || [0, 0, ...dims],
     z = zoom || fit
   const [cursor, point] = useState(''),
     [err, error] = useState(''),
@@ -131,13 +137,19 @@ export default function Pixel({
     redo = useRef<Layer[][]>([])
   function paint(cs = buffers.current, ls = layers) {
     const c = view.current!
-    c.width = cs[0].width
-    c.height = cs[0].height
+    c.width = region ? w : cs[0].width
+    c.height = region ? h : cs[0].height
     const ctx = c.getContext('2d')!
     cs.forEach((buf, i) => {
-      if (!ls[i].hidden) ctx.drawImage(buf, 0, 0)
+      if (!ls[i].hidden) ctx.drawImage(buf, -ox, -oy)
     })
+    onPreview?.(combine(cs, ls))
   }
+  useLayoutEffect(() => {
+    move([0, 0])
+    scale(0)
+    point('')
+  }, [ox, oy, w, h])
   useLayoutEffect(() => {
     let dead = false
     enable(false)
@@ -161,7 +173,7 @@ export default function Pixel({
     return () => {
       dead = true
     }
-  }, [layers])
+  }, [layers, ox, oy, region?.[2], region?.[3]])
   useEffect(() => {
     if (!w) return
     const el = area.current!
@@ -169,7 +181,7 @@ export default function Pixel({
       const ratio = Math.min(
         (el.clientHeight - 114) / h,
         (el.clientWidth - (el.clientWidth < 500 ? 94 : 166)) / w,
-        22,
+        region ? 54 : 22,
       )
       setFit(Math.max(0.01, ratio >= 1 ? Math.floor(ratio) : ratio))
     })
@@ -269,7 +281,10 @@ export default function Pixel({
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    const ctx = buffers.current[index].getContext('2d')!
+    // Isolate the working face so fills, wide brushes and mirrors cannot spill into adjacent UVs.
+    const layer = buffers.current[index]
+    const ctx = (region ? canvas(w, h) : layer).getContext('2d')!
+    if (region) ctx.drawImage(layer, -ox, -oy)
     drag.current = {
       t,
       x,
@@ -327,6 +342,11 @@ export default function Pixel({
       d.x = x
       d.y = y
     }
+    if (region) {
+      const layer = buffers.current[index].getContext('2d')!
+      layer.clearRect(ox, oy, w, h)
+      layer.drawImage(ctx.canvas, ox, oy)
+    }
     paint()
   }
   function end() {
@@ -348,7 +368,7 @@ export default function Pixel({
         name: action === 'copy' ? layers[index].name + ' copy' : 'Layer ' + (ls.length + 1),
         url: '',
       })
-      cs.splice(i, 0, action === 'copy' ? cs[index] : canvas(w, h))
+      cs.splice(i, 0, action === 'copy' ? cs[index] : canvas(cs[0].width, cs[0].height))
     } else if (action === 'delete') {
       ls.splice(i, 1)
       cs.splice(i, 1)
@@ -375,6 +395,12 @@ export default function Pixel({
   return (
     <div className="pixel">
       <section className="center">
+        {regionBar?.((operation) => {
+          if (!ready || drag.current) return
+          if (layers[index].hidden) return show('Show this layer before painting')
+          operation(buffers.current[index])
+          commit(layers, buffers.current)
+        })}
         <div className="toolbar row">
           <Btn title="Undo (Ctrl+Z)" disabled={!undo.current.length} onClick={() => history()}>
             <Undo2 />
@@ -401,12 +427,16 @@ export default function Pixel({
             <FlipVertical2 />
           </Btn>
           <span className="grow" />
-          <Btn title="Resize image" onClick={() => show('Resize image')}>
-            <Scaling />
-          </Btn>
-          <Btn title="Download PNG" onClick={() => saveAs(bytes(file), base(path))}>
-            <Download />
-          </Btn>
+          {!region && (
+            <>
+              <Btn title="Resize image" onClick={() => show('Resize image')}>
+                <Scaling />
+              </Btn>
+              <Btn title="Download PNG" onClick={() => saveAs(bytes(file), base(path))}>
+                <Download />
+              </Btn>
+            </>
+          )}
           <i />
           <Btn title="Pixel grid" className={grid ? 'on' : ''} onClick={() => setGrid(!grid)}>
             <Grid3X3 />
@@ -579,7 +609,12 @@ export default function Pixel({
                 >
                   {l.hidden ? <EyeOff /> : <Eye />}
                 </Btn>
-                <img className="checker" src={l.url} />
+                <img
+                  className="checker"
+                  src={l.url}
+                  alt=""
+                  style={region ? { objectFit: 'contain' } : undefined}
+                />
                 <span className="truncate">{l.name}</span>
               </div>
             ))
