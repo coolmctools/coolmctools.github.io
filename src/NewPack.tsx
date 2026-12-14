@@ -3,6 +3,7 @@ import { Box, FileCode2, Upload, Plus } from 'lucide-react'
 import { type Pack, type Kind, blank, latest, readZip, valid } from './pack'
 import { Btn } from './ui'
 import { Versions } from './Settings'
+import logo from '../e.png'
 
 export const kindName = (kind: Kind) => (kind === 'data' ? 'Datapack' : 'Resource pack')
 
@@ -97,7 +98,7 @@ export function Start({ open }: { open: (pack: Pack) => void }) {
       <section>
         <h1>
           <a href="/" title="CoolMCTools home">
-            <img src="/mark.svg" alt="" />
+            <img src={logo} alt="" />
             CoolMCTools
           </a>
         </h1>

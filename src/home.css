@@ -7,11 +7,14 @@
     auto,
     16px 16px;
 }
-.island {
-  width: min(100%, 360px);
+.homeLogo {
+  width: min(50%, 28dvh, 192px);
   height: auto;
   flex-shrink: 0;
-  image-rendering: pixelated;
+}
+.home a img {
+  width: 40px;
+  height: auto;
 }
 .home h1 {
   margin: 20px 0 0;
@@ -84,6 +87,5 @@
   }
   .home a img {
     width: 32px;
-    height: auto;
   }
 }

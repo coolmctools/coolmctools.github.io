@@ -53,15 +53,30 @@ const pixel = () =>
     .locator('.sheet canvas')
     .evaluate((e) => Array.from(e.getContext('2d').getImageData(0, 0, 1, 1).data))
 const saved = () => page.getByText('Saved locally').waitFor()
+async function checkLogo(selector, filename) {
+  const src = await page.locator(selector).evaluate(async (img) => {
+    await img.decode()
+    if (Math.abs(img.width - (img.height * img.naturalWidth) / img.naturalHeight) > 1)
+      throw Error('Logo proportions changed')
+    return img.currentSrc
+  })
+  assert((await (await page.request.get(src)).body()).equals(readFileSync(filename)), selector)
+  return src
+}
 mkdirSync('.artifacts', { recursive: true })
 try {
   await page.goto(home)
   await page.evaluate(() => document.fonts.ready.then(() => true))
   assert.equal(await page.locator('nav a').count(), 1)
-  assert(await page.locator('.island').evaluate((img) => img.naturalWidth > 0))
+  await checkLogo('.homeLogo', 'e2.png')
+  const smallLogo = await checkLogo('nav img', 'e.png')
+  const icon = () => page.locator('link[rel=icon]').evaluate((link) => link.href)
+  assert.equal(await icon(), smallLogo)
   await shot('home')
   await enter()
   await page.getByRole('heading', { name: 'CoolMCTools' }).waitFor()
+  assert.equal(await icon(), smallLogo)
+  assert.equal(await checkLogo('.start h1 img', 'e.png'), smallLogo)
   await page.getByRole('link', { name: 'CoolMCTools' }).click()
   await page.waitForURL(home)
   await enter()
@@ -72,6 +87,8 @@ try {
   await page.getByPlaceholder('Pack name').fill('Test resource')
   await click('Create pack')
   await saved()
+  assert.equal(await checkLogo('.brand img', 'e.png'), smallLogo)
+  console.log('PASS original large and small logo assets, proportions and favicons')
   await page.getByRole('link', { name: 'CoolMCTools home' }).click()
   await page.waitForURL(home)
   await enter()

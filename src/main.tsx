@@ -27,6 +27,7 @@ import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import './style.css'
 import './typography'
+import logo from '../e.png'
 import {
   type Pack,
   type Kind,
@@ -380,7 +381,7 @@ function Editor({
     >
       <header>
         <a className="brand" href="/" aria-label="CoolMCTools home" title="CoolMCTools home">
-          <img src="/mark.svg" alt="" />
+          <img src={logo} alt="" />
           <strong>CoolMCTools</strong>
         </a>
         <i />

@@ -203,7 +203,7 @@ header {
 }
 .brand img {
   width: 32px;
-  height: 34px;
+  height: auto;
 }
 header i {
   height: 25px;
