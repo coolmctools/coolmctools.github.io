@@ -1,275 +1,276 @@
-import { useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
-import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { Plus, Copy, Trash2, RotateCcw, Download, Box, Plug, Undo2, Redo2 } from 'lucide-react'
+import { useState, useRef, useMemo, useEffect } from 'react'
+import {
+  Plus,
+  Copy,
+  Trash2,
+  RotateCcw,
+  Download,
+  Box,
+  Plug,
+  Undo2,
+  Redo2,
+  Move3d,
+  Scaling,
+  Rotate3d,
+  Focus,
+  Magnet,
+  Globe,
+  LocateFixed,
+  Paintbrush,
+  FlipHorizontal2,
+  FlipVertical2,
+} from 'lucide-react'
 import { cube } from './art'
 import { base, bytes, json, saveAs, type FileMap } from './pack'
-import { Btn, Modal } from './ui'
-function Preview({
-  model,
-  images,
-  index,
-  pick,
-  translate,
+import { Btn, Modal, isInput } from './ui'
+import Viewport from './Viewport'
+import { sendModel, textureId, texturePath } from './exchange'
+import {
+  angles,
+  axes,
+  center,
+  extent,
+  flip,
+  pivot,
+  round,
+  setPivot,
+  shift,
+  sides,
+  turn,
+  resize,
+  vector,
+  world,
+  defaultUV,
+  type Axis,
+  type Mode,
+} from './geometry'
+
+const modes: Mode[] = ['Move', 'Resize', 'Rotate', 'Pivot', 'Snap']
+const icons = [Move3d, Scaling, Rotate3d, Focus, Magnet]
+const keys = ['V', 'S', 'R', 'P', 'N']
+function Numeric({
+  value,
+  change,
+  label,
+  step,
 }: {
-  translate: (delta: number[]) => void
-  model: any
-  images: Record<string, string>
-  index: number
-  pick: (n: number) => void
+  value: number
+  change: (n: number) => void
+  label: string
+  step: number
 }) {
-  const gizmo = useRef<TransformControls | null>(null),
-    onMove = useRef(translate)
-  onMove.current = translate
-  const ref = useRef<HTMLDivElement>(null),
-    camera = useRef(new THREE.PerspectiveCamera(40, 1, 0.1, 1000)),
-    [fail, setFail] = useState(false)
-  const scene = useRef(new THREE.Scene()).current,
-    group = useRef(new THREE.Group()).current
-  useEffect(() => {
-    const el = ref.current!,
-      cam = camera.current
-    let renderer: THREE.WebGLRenderer
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    } catch {
-      setFail(true)
-      return
-    }
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio))
-    el.appendChild(renderer.domElement)
-    cam.position.set(36, 31, 48)
-    const controls = new OrbitControls(cam, renderer.domElement)
-    controls.target.set(8, 8, 8)
-    controls.update()
-    const mover = new TransformControls(cam, renderer.domElement)
-    gizmo.current = mover
-    mover.setSize(0.86)
-    mover.setTranslationSnap(1)
-    scene.add(mover.getHelper())
-    const original = new THREE.Vector3()
-    mover.addEventListener('mouseDown', () => {
-      original.copy(mover.object!.position)
-      controls.enabled = false
-    })
-    mover.addEventListener('mouseUp', () => {
-      controls.enabled = true
-      const delta = mover.object!.position.clone().sub(original)
-      if (delta.lengthSq() > 0) onMove.current(delta.toArray())
-    })
-    const grid = new THREE.GridHelper(80, 40, 0x636570, 0x383a42)
-    grid.position.set(8, -0.05, 8)
-    const light = new THREE.DirectionalLight(0xffffff, 2.2)
-    light.position.set(4, 10, 7)
-    scene.add(group, grid, new THREE.AmbientLight(0xffffff, 1.35), light)
-    const obs = new ResizeObserver(() => {
-      const w = el.clientWidth,
-        h = el.clientHeight
-      renderer.setSize(w, h)
-      cam.aspect = w / h
-      cam.updateProjectionMatrix()
-    })
-    obs.observe(el)
-    renderer.setAnimationLoop(() => renderer.render(scene, cam))
-    let start = [0, 0]
-    renderer.domElement.onpointerdown = (e) => {
-      start = [e.clientX, e.clientY]
-    }
-    renderer.domElement.onpointerup = (e) => {
-      if (mover.axis || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 3) return
-      const ray = new THREE.Raycaster(),
-        r = el.getBoundingClientRect()
-      ray.setFromCamera(
-        new THREE.Vector2(
-          ((e.clientX - r.left) * 2) / r.width - 1,
-          1 - ((e.clientY - r.top) * 2) / r.height,
-        ),
-        cam,
-      )
-      const hit = ray.intersectObjects(group.children, false)[0]
-      if (hit) pick(hit.object.userData.index)
-    }
-    return () => {
-      renderer.setAnimationLoop(null)
-      obs.disconnect()
-      mover.detach()
-      mover.dispose()
-      controls.dispose()
-      grid.dispose()
-      scene.clear()
-      renderer.dispose()
-      renderer.domElement.remove()
-    }
-  }, [])
-  useEffect(() => {
-    const loader = new THREE.TextureLoader(),
-      maps = new Map<string, THREE.Texture>()
-    model.elements.forEach((elem: any, i: number) => {
-      const { from, to } = elem,
-        geo = new THREE.BoxGeometry(...to.map((n: number, j: number) => Math.max(0.001, n - from[j])))
-      const mats = ['east', 'west', 'up', 'down', 'south', 'north'].map((face, j) => {
-        const side = elem.faces?.[face]
-        let key = side?.texture || ''
-        for (let n = 0; n < 12 && key.startsWith('#'); n++)
-          key = String(model.textures?.[key.slice(1)] || '')
-        const url = images[key.includes(':') ? key : 'minecraft:' + key]
-        if (url && !maps.has(url)) {
-          const tex = loader.load(url)
-          tex.magFilter = tex.minFilter = THREE.NearestFilter
-          tex.colorSpace = THREE.SRGBColorSpace
-          maps.set(url, tex)
-        }
-        const uv = geo.attributes.uv,
-          [u, v, x, y] = side?.uv || [0, 0, 16, 16]
-        const corners = [
-          [u, v],
-          [x, v],
-          [x, y],
-          [u, y],
-        ]
-        for (let k = 0; k < 4; k++) {
-          const pt = corners[([0, 1, 3, 2][k] + 4 - Math.round((side?.rotation || 0) / 90)) % 4] || [
-            0, 0,
-          ]
-          uv.setXY(j * 4 + k, pt[0] / 16, 1 - pt[1] / 16)
-        }
-        return new THREE.MeshLambertMaterial({
-          map: maps.get(url) || null,
-          color: url ? 0xffffff : 0xb5c5db,
-          alphaTest: 0.4,
-          visible: !!side,
-        })
-      })
-      const mesh = new THREE.Mesh(geo, mats)
-      mesh.userData.index = i
-      mesh.position.set(
-        ...(from.map((n: number, j: number) => (n + to[j]) / 2) as [number, number, number]),
-      )
-      if (elem.rotation?.axis && Array.isArray(elem.rotation.origin)) {
-        const origin = new THREE.Vector3(...elem.rotation.origin),
-          axis = new THREE.Vector3(
-            Number(elem.rotation.axis === 'x'),
-            Number(elem.rotation.axis === 'y'),
-            Number(elem.rotation.axis === 'z'),
-          )
-        mesh.rotateOnAxis(axis, THREE.MathUtils.degToRad(elem.rotation.angle))
-        mesh.position.sub(origin).applyQuaternion(mesh.quaternion).add(origin)
-      }
-      if (i === index)
-        mesh.add(
-          new THREE.LineSegments(
-            new THREE.EdgesGeometry(geo),
-            new THREE.LineBasicMaterial({ color: 0x93ffaf }),
-          ),
-        )
-      group.add(mesh)
-      if (i === index) gizmo.current?.attach(mesh)
-    })
-    return () => {
-      gizmo.current?.detach()
-      group.traverse((m: any) => {
-        m.geometry?.dispose()
-        if (m.material) for (const a of [m.material].flat()) a.dispose()
-      })
-      maps.forEach((t) => t.dispose())
-      group.clear()
-    }
-  }, [model, index])
+  const [empty, clear] = useState(false)
   return (
-    <div className="scene" ref={ref}>
-      {fail && <p>WebGL is unavailable. Use the element controls or edit JSON.</p>}
+    <input
+      type="number"
+      step={step || 'any'}
+      aria-label={label}
+      value={empty ? '' : round(value)}
+      onBlur={() => clear(false)}
+      onChange={(e) => {
+        const text = e.target.value
+        clear(text === '')
+        if (text !== '') change(Number(text))
+      }}
+    />
+  )
+}
+function Fields({
+  label,
+  values,
+  change,
+  step = 1,
+}: {
+  label: string
+  values: number[]
+  change: (n: number, i: number) => void
+  step?: number
+}) {
+  return (
+    <div className="fields">
+      <span>{label}</span>
+      <div className="row">
+        {values.map((value, i) => (
+          <Numeric
+            key={i}
+            step={step}
+            label={label.toLowerCase() + ' ' + (values.length === 3 ? axes[i] : i + 1)}
+            value={value}
+            change={(n) => change(n, i)}
+          />
+        ))}
+      </div>
     </div>
   )
 }
-export default function Model({
-  files,
-  path,
-  update,
-}: {
+type Props = {
   files: FileMap
   path: string
+  version: number
   update: (s: string) => void
-}) {
+  open: (s: string) => void
+}
+type Snapshot = { raw: string; index: number }
+export default function Model({ files, path, update, open, version }: Props) {
   const [index, pick] = useState(0),
     [reset, refresh] = useState(0),
     [info, show] = useState(false)
-  const [face, faceSelect] = useState('all')
-  const prev = useRef<string[]>([]),
-    next = useRef<string[]>([])
+  const start = useRef<HTMLDivElement>(null),
+    texture = useRef<HTMLLabelElement>(null),
+    rotateRef = useRef<HTMLDivElement>(null)
+  function jump(ref: React.RefObject<HTMLElement | null>) {
+    ref.current?.scrollIntoView({ block: 'start' })
+  }
+  const [face, faceSelect] = useState('all'),
+    [axis, setAxis] = useState<Axis>('y')
+  const [mode, tool] = useState<Mode>('Move'),
+    [step, snap] = useState(1),
+    [degrees, snapAngle] = useState(22.5),
+    [local, space] = useState(false)
+  const prev = useRef<Snapshot[]>([]),
+    next = useRef<Snapshot[]>([])
+  const raw = files[path].text!
   const images: Record<string, string> = {}
   for (const [key, a] of Object.entries(files))
     if (a.url && key.includes('/textures/'))
       images[key.replace(/^assets\/(.*?)\/textures\//, '$1:').replace(/\.png$/, '')] = a.url
-  let model: any
-  const raw = files[path].text!
-  try {
-    model = JSON.parse(raw)
-    model.elements ??= []
-    if (
-      (model.textures && typeof model.textures !== 'object') ||
-      !model.elements.every(
-        (e: any) =>
-          [e.from, e.to].every((a) => a?.length === 3 && a.every(Number.isFinite)) &&
-          (!e.name || typeof e.name === 'string') &&
-          Object.values(e.faces || {}).every(
-            (f: any) => typeof f.texture === 'string' && (!f.uv || Array.isArray(f.uv)),
-          ),
+  const model = useMemo(() => {
+    try {
+      const data = JSON.parse(raw)
+      data.elements ??= []
+      if (
+        !Array.isArray(data.elements) ||
+        Array.isArray(data) ||
+        (data.textures && typeof data.textures !== 'object')
       )
-    )
-      throw Error()
-  } catch {
+        return null
+      for (const e of data.elements) {
+        if (
+          ![e.from, e.to, e.rotation?.origin || [0, 0, 0]].every(
+            (v) => v?.length === 3 && v.every(Number.isFinite),
+          )
+        )
+          return null
+        if (e.name && typeof e.name !== 'string') return null
+        for (const f of Object.values(e.faces || {}) as any[])
+          if (
+            typeof f.texture !== 'string' ||
+            (f.uv && (!Array.isArray(f.uv) || f.uv.length !== 4 || !f.uv.every(Number.isFinite)))
+          )
+            return null
+      }
+      return data
+    } catch {
+      return null
+    }
+  }, [raw])
+  const els = model?.elements || [],
+    el = els[index]
+  function select(n: number, side = 'all') {
+    pick(n)
+    faceSelect(side)
+    const r = els[n]?.rotation
+    setAxis(r?.axis || axes.find((a) => r?.[a]) || 'y')
+  }
+  function apply(selected = index) {
+    const value = json(model)
+    if (value === raw) return
+    prev.current.push({ raw, index })
+    if (prev.current.length > 120) prev.current.shift()
+    next.current = []
+    pick(selected)
+    update(value)
+  }
+  function history(redo = false) {
+    const state = (redo ? next : prev).current.pop()
+    if (!state) return
+    ;(redo ? prev : next).current.push({ raw, index })
+    pick(state.index)
+    update(state.raw)
+  }
+  function duplicate() {
+    if (el) {
+      els.push(structuredClone(el))
+      apply(els.length - 1)
+    }
+  }
+  function remove() {
+    if (el) {
+      els.splice(index, 1)
+      apply(Math.max(0, index - 1))
+    }
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!model || isInput(e) || document.querySelector('[role=dialog]')) return
+      const k = e.key.toUpperCase()
+      if (e.ctrlKey || e.metaKey) {
+        if (['Z', 'Y', 'D'].includes(k)) {
+          e.preventDefault()
+          if (k === 'D') duplicate()
+          else history(k === 'Y' || e.shiftKey)
+        }
+      } else if (keys.includes(k)) tool(modes[keys.indexOf(k)])
+      else if (k === 'DELETE') remove()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  if (!model)
     return (
       <p className="pad">
-        Check the model in the JSON editor. Each cuboid needs three coordinates in both from and to.
+        Check this model in JSON. Each cube needs numeric coordinates, valid faces and UVs.
       </p>
     )
-  }
-  const els = model.elements,
-    el = els[index]
-  function apply() {
-    prev.current.push(raw)
-    next.current = []
-    update(json(model))
-  }
-  const imageKeys = Object.keys(images)
   function assign(element: any, id: string, target = 'all') {
     model.textures ??= {}
-    let key = Object.keys(model.textures).find((k) => model.textures[k] === id)
+    let key = Object.keys(model.textures).find((k) => textureId(model, '#' + k) === id)
     if (!key) {
       key = 'texture' + Object.keys(model.textures).length
       while (key in model.textures) key += '_'
       model.textures[key] = id
     }
     element.faces ??= cube('#' + key).faces
-    if (target === 'all') for (const f of Object.values(element.faces) as any[]) f.texture = '#' + key
-    else element.faces[target] = { uv: [0, 0, 16, 16], ...element.faces[target], texture: '#' + key }
+    if (target === 'all') {
+      if (!Object.keys(element.faces).length) element.faces = cube('#' + key).faces
+      for (const f of Object.values(element.faces) as any[]) f.texture = '#' + key
+    } else element.faces[target] = { uv: [0, 0, 16, 16], ...element.faces[target], texture: '#' + key }
     model.textures.particle ??= '#' + key
   }
+  const imageKeys = Object.keys(images)
+  const currentFace = el?.faces?.[face]
+  const assigned = [
+    ...new Set(
+      (face === 'all' ? Object.values(el?.faces || {}) : [currentFace]).map((f: any) =>
+        textureId(model, f?.texture),
+      ),
+    ),
+  ]
+  const active = assigned.length === 1 ? assigned[0] : ''
+  const uv = currentFace && (currentFace.uv || defaultUV(el, face))
+  const currentAxis = el?.rotation?.axis || axis
+  const currentAngle = el ? angles(el)[axes.indexOf(currentAxis)] : 0
+  const preset = [...new Set([-45, -22.5, 0, 22.5, 45, currentAngle])].sort((a, b) => a - b)
+  function rotate(ax: Axis, angle: number) {
+    turn(el, ax, angle, version)
+    setAxis(ax)
+    apply()
+  }
+  const legacyConflict =
+    version < 75 &&
+    els.some(
+      (e: any) =>
+        angles(e).filter(Boolean).length > 1 ||
+        angles(e).some((a) => Math.abs(a) > 45 || (version < 63 && a % 22.5 !== 0)),
+    )
   return (
     <div className="model">
       <div className="center">
-        <div className="toolbar row">
-          <Btn
-            title="Undo model edit"
-            disabled={!prev.current.length}
-            onClick={() => {
-              next.current.push(raw)
-              update(prev.current.pop()!)
-              pick(0)
-            }}
-          >
+        <div className="toolbar row modelTop">
+          <Btn title="Undo model edit" disabled={!prev.current.length} onClick={() => history()}>
             <Undo2 />
           </Btn>
-          <Btn
-            title="Redo model edit"
-            disabled={!next.current.length}
-            onClick={() => {
-              prev.current.push(raw)
-              update(next.current.pop()!)
-              pick(0)
-            }}
-          >
+          <Btn title="Redo model edit" disabled={!next.current.length} onClick={() => history(true)}>
             <Redo2 />
           </Btn>
           <Btn title="Reset camera" onClick={() => refresh(reset + 1)}>
@@ -284,23 +285,94 @@ export default function Model({
             <Download />
           </Btn>
         </div>
-        <Preview
+        <div className="row transforms">
+          {modes.map((m, i) => {
+            const Icon = icons[i]
+            return (
+              <Btn
+                key={m}
+                title={m + ' (' + keys[i] + ')'}
+                aria-pressed={mode === m}
+                className={mode === m ? 'on' : ''}
+                onClick={() => tool(m)}
+              >
+                <Icon />
+                <span>{m}</span>
+              </Btn>
+            )
+          })}
+          <span className="grow" />
+          {mode === 'Move' && (
+            <Btn
+              title={local ? 'Local axes' : 'World axes'}
+              className={local ? 'on' : ''}
+              onClick={() => space(!local)}
+            >
+              <Globe />
+            </Btn>
+          )}
+          {mode !== 'Snap' &&
+            (mode === 'Rotate' ? (
+              <select
+                aria-label="Angle snap"
+                value={version < 63 ? 22.5 : degrees}
+                disabled={version < 63}
+                onChange={(e) => snapAngle(Number(e.target.value))}
+              >
+                {[0, 1, 5, 15, 22.5, 45, 90].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? n + '°' : 'Free'}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <select aria-label="Grid snap" value={step} onChange={(e) => snap(Number(e.target.value))}>
+                {[0, 0.125, 0.25, 0.5, 1, 2, 4].map((n) => (
+                  <option key={n} value={n}>
+                    {n || 'Free'}
+                  </option>
+                ))}
+              </select>
+            ))}
+        </div>
+        <Viewport
           key={reset}
-          model={model}
-          images={images}
-          index={index}
-          pick={pick}
-          translate={(delta) => {
-            for (const field of [el.from, el.to, el.rotation?.origin])
-              if (Array.isArray(field)) delta.forEach((d, i) => (field[i] += d))
+          {...{ model, images, index, mode, local, step, degrees, version }}
+          pick={select}
+          change={(element) => {
+            els[index] = element
             apply()
           }}
         />
-        <p className="hint">Drag arrows to move · Drag background to orbit · Scroll to zoom</p>
+        <p className="hint">
+          {mode === 'Rotate'
+            ? 'Drag a ring to rotate'
+            : mode === 'Resize'
+              ? 'Drag a handle to resize'
+              : mode === 'Pivot'
+                ? 'Drag the pivot to change the rotation center'
+                : mode === 'Snap'
+                  ? 'Match two corners'
+                  : 'Drag arrows to move'}{' '}
+          · Drag background to orbit
+        </p>
       </div>
       <aside className="inspector pad">
-        <h3>Elements</h3>
-        <div className="row">
+        {el && (
+          <div className="row jump">
+            <Btn onClick={() => jump(start)} title="Cube transforms">
+              <Move3d />
+            </Btn>
+            <Btn onClick={() => jump(rotateRef)} title="Rotation and pivot">
+              <Rotate3d />
+            </Btn>
+            <Btn onClick={() => jump(texture)} title="Face textures and UVs">
+              <Paintbrush />
+              Texture
+            </Btn>
+          </div>
+        )}
+        <div className="row" ref={start}>
           <Btn
             className="primary"
             onClick={() => {
@@ -311,34 +383,18 @@ export default function Model({
                 a.to = [12, y + 8, 12]
               }
               if (imageKeys.length) assign(a, imageKeys[0])
-              pick(els.length)
               els.push(a)
-              apply()
+              select(els.length - 1)
+              apply(els.length - 1)
             }}
           >
             <Plus />
             Cube
           </Btn>
-          <Btn
-            title="Duplicate cube"
-            disabled={!el}
-            onClick={() => {
-              pick(els.length)
-              els.push(structuredClone(el))
-              apply()
-            }}
-          >
+          <Btn title="Duplicate cube" disabled={!el} onClick={duplicate}>
             <Copy />
           </Btn>
-          <Btn
-            title="Delete cube"
-            disabled={!el}
-            onClick={() => {
-              els.splice(index, 1)
-              pick(0)
-              apply()
-            }}
-          >
+          <Btn title="Delete cube" disabled={!el} onClick={remove}>
             <Trash2 />
           </Btn>
         </div>
@@ -347,68 +403,149 @@ export default function Model({
             {model.parent ? 'Parent geometry is inherited in game. ' : ''}Add a cube to start modeling.
           </p>
         )}
-        {els.map((e: any, n: number) => (
-          <Btn key={n} className={'element ' + (index === n ? 'active' : '')} onClick={() => pick(n)}>
-            <Box />
-            {e.name || 'Cube ' + (n + 1)}
-          </Btn>
-        ))}
+        <div className="cubeList">
+          {els.map((e: any, n: number) => (
+            <Btn
+              key={n}
+              className={'element ' + (index === n ? 'active' : '')}
+              onClick={() => select(n)}
+            >
+              <Box />
+              <span className="truncate">{e.name || 'Cube ' + (n + 1)}</span>
+            </Btn>
+          ))}
+        </div>
         {el && (
           <>
             <hr />
+            <input
+              aria-label="Cube name"
+              placeholder={'Cube ' + (index + 1)}
+              value={el.name || ''}
+              onChange={(e) => {
+                el.name = e.target.value
+                apply()
+              }}
+            />
+            <div className="row coordNames">
+              <b>X</b>
+              <b>Y</b>
+              <b>Z</b>
+            </div>
             {['from', 'to'].map((f) => (
-              <label key={f}>
-                {f === 'from' ? 'From' : 'To'} · X, Y, Z
-                <div className="row">
-                  {el[f].map((n: number, j: number) => (
-                    <input
-                      key={j + '_' + index + '_' + reset}
-                      aria-label={f + ' ' + 'xyz'[j]}
-                      type="number"
-                      min={-16}
-                      max={32}
-                      step="any"
-                      value={n}
-                      onChange={(e) => {
-                        el[f][j] = Number(e.target.value)
-                        apply()
-                      }}
-                    />
-                  ))}
-                </div>
-              </label>
+              <Fields
+                label={f === 'from' ? 'From' : 'To'}
+                key={f}
+                step={step}
+                values={el[f]}
+                change={(n, i) => {
+                  el[f][i] = n
+                  apply()
+                }}
+              />
             ))}
+            <Fields
+              label="Size"
+              step={step}
+              values={extent(el).toArray()}
+              change={(n, i) => {
+                el.to[i] = round(el.from[i] + Math.max(0, n))
+                apply()
+              }}
+            />
+            <div className="row operations">
+              <Btn
+                title="Center cube at 8, 8, 8"
+                onClick={() => {
+                  shift(el, vector([8, 8, 8]).sub(world(el, center(el))))
+                  apply()
+                }}
+              >
+                <LocateFixed />
+              </Btn>
+              {[-1, 1].map((n) => (
+                <Btn
+                  key={n}
+                  title={n === 1 ? 'Inflate' : 'Deflate'}
+                  onClick={() => {
+                    const size = extent(el).addScalar(n * (step || 0.1) * 2)
+                    if (size.toArray().every((v) => v > 0)) {
+                      resize(el, size)
+                      apply()
+                    }
+                  }}
+                >
+                  {n === 1 ? '+' : '−'} Size
+                </Btn>
+              ))}
+            </div>
+            <div className="row operations">
+              Flip{' '}
+              {axes.map((a) => (
+                <Btn
+                  key={a}
+                  title={'Flip ' + a}
+                  onClick={() => {
+                    flip(el, a)
+                    apply()
+                  }}
+                >
+                  {a.toUpperCase()}
+                </Btn>
+              ))}
+            </div>
+            <hr />
+            <div ref={rotateRef} />
+            <Fields
+              label="Pivot"
+              step={step}
+              values={pivot(el).toArray()}
+              change={(n, i) => {
+                setPivot(el, pivot(el).setComponent(i, n))
+                apply()
+              }}
+            />
+            <Btn
+              className="outline"
+              onClick={() => {
+                setPivot(el, world(el, center(el)))
+                apply()
+              }}
+            >
+              Center pivot
+            </Btn>
             <label>
               Rotation
               <div className="row">
                 <select
                   aria-label="Rotation axis"
-                  value={el.rotation?.axis || 'y'}
+                  value={currentAxis}
                   onChange={(e) => {
-                    el.rotation = { origin: [8, 8, 8], angle: 0, ...el.rotation, axis: e.target.value }
-                    apply()
+                    const ax = e.target.value as Axis
+                    if (version < 75) rotate(ax, currentAngle)
+                    else {
+                      setAxis(ax)
+                      if (el.rotation?.axis) {
+                        const a = angles(el)
+                        const { axis, angle, ...rest } = el.rotation
+                        el.rotation = { ...rest, x: a[0], y: a[1], z: a[2] }
+                        apply()
+                      }
+                    }
                   }}
                 >
-                  {['x', 'y', 'z'].map((v) => (
-                    <option value={v} key={v}>
-                      {v.toUpperCase()}
+                  {axes.map((a) => (
+                    <option key={a} value={a}>
+                      {a.toUpperCase()}
                     </option>
                   ))}
                 </select>
                 <select
                   aria-label="Rotation angle"
-                  value={el.rotation?.angle || 0}
-                  onChange={(e) => {
-                    el.rotation = {
-                      origin: el.from.map((n: number, j: number) => (n + el.to[j]) / 2),
-                      axis: 'y',
-                      ...el.rotation,
-                      angle: Number(e.target.value),
-                    }
-                    apply()
-                  }}
+                  value={currentAngle}
+                  onChange={(e) => rotate(currentAxis, Number(e.target.value))}
                 >
-                  {[-45, -22.5, 0, 22.5, 45].map((v) => (
+                  {preset.map((v) => (
                     <option key={v} value={v}>
                       {v}°
                     </option>
@@ -416,47 +553,140 @@ export default function Model({
                 </select>
               </div>
             </label>
-            <label>
+            {version >= 75 ? (
+              <Fields label="Degrees" values={angles(el)} change={(n, i) => rotate(axes[i], n)} />
+            ) : version >= 63 ? (
+              <input
+                type="number"
+                min={-45}
+                max={45}
+                aria-label="Degrees"
+                value={currentAngle}
+                onChange={(e) => rotate(currentAxis, Number(e.target.value))}
+              />
+            ) : null}
+            <label className="checkLine">
+              <input
+                type="checkbox"
+                checked={!!el.rotation?.rescale}
+                onChange={(e) => {
+                  if (!el.rotation) setPivot(el, pivot(el))
+                  el.rotation.rescale = e.target.checked
+                  apply()
+                }}
+              />
+              Rescale
+            </label>
+            {version < 75 && (
+              <small>One rotation axis · ±45° {version < 63 ? 'in 22.5° steps' : ''}</small>
+            )}
+            {legacyConflict && <p className="warning">Some rotations exceed this version’s limits.</p>}
+            <hr />
+            <label ref={texture}>
               Texture
               <select aria-label="Face" value={face} onChange={(e) => faceSelect(e.target.value)}>
                 <option value="all">All faces</option>
-                {['up', 'down', 'north', 'south', 'east', 'west'].map((f) => (
+                {sides.map((f) => (
                   <option key={f}>{f}</option>
                 ))}
               </select>
               <select
                 aria-label="Assign texture"
-                value=""
+                value={images[active] ? active : ''}
                 onChange={(e) => {
                   assign(el, e.target.value, face)
                   apply()
                 }}
               >
                 <option value="" disabled>
-                  Assign texture…
+                  {(images[active] ? null : active) ||
+                    (assigned.length > 1 ? 'Mixed textures' : 'Assign texture…')}
                 </option>
                 {imageKeys.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
               </select>
             </label>
-            <small>Use JSON for per-face UVs. Missing textures appear gray.</small>
+            {images[active] ? (
+              <Btn className="outline editTexture" onClick={() => open(texturePath(active))}>
+                <img src={images[active]} alt="" />
+                <Paintbrush />
+                Edit pixels
+              </Btn>
+            ) : (
+              <small>Import a PNG into textures to assign it. Missing textures appear gray.</small>
+            )}
+            {uv && (
+              <>
+                <Fields
+                  label="UV"
+                  values={uv}
+                  change={(n, i) => {
+                    currentFace.uv = uv.slice()
+                    currentFace.uv[i] = n
+                    apply()
+                  }}
+                />
+                <div className="row operations">
+                  <Btn
+                    title="Flip U"
+                    onClick={() => {
+                      currentFace.uv = [uv[2], uv[1], uv[0], uv[3]]
+                      apply()
+                    }}
+                  >
+                    <FlipHorizontal2 />
+                  </Btn>
+                  <Btn
+                    title="Flip V"
+                    onClick={() => {
+                      currentFace.uv = [uv[0], uv[3], uv[2], uv[1]]
+                      apply()
+                    }}
+                  >
+                    <FlipVertical2 />
+                  </Btn>
+                  <Btn
+                    title="Rotate UV"
+                    onClick={() => {
+                      currentFace.rotation = ((currentFace.rotation || 0) + 90) % 360
+                      apply()
+                    }}
+                  >
+                    <RotateCcw />
+                    {currentFace.rotation || 0}°
+                  </Btn>
+                  <Btn
+                    title="Fit UV"
+                    onClick={() => {
+                      currentFace.uv = [0, 0, 16, 16]
+                      currentFace.rotation = 0
+                      apply()
+                    }}
+                  >
+                    Fit
+                  </Btn>
+                </div>
+              </>
+            )}
           </>
         )}
       </aside>
       {info && (
         <Modal title="Blockbench" close={() => show(false)}>
-          <p>
-            In Blockbench, open Plugins and choose Load Plugin from File. Select the downloaded script.
-          </p>
-          <p>
-            Download the model JSON here and choose File → Import from CoolMCTools in Blockbench. Use
-            File → Export to CoolMCTools to bring your changes back via Import in this editor.
-          </p>
-          <a className="primary" href="/coolmctools.js" download>
+          <p>Install the script via Plugins → Load Plugin from File in Blockbench.</p>
+          <a className="outline" href="/coolmctools.js" download>
             <Download />
             Download plugin
           </a>
+          <p>
+            Use File → Import from CoolMCTools. In Tools, choose Cube tools or Texture cubes to assign
+            PNGs and paint. Export with textures and import the .cmtmodel here.
+          </p>
+          <Btn className="primary" onClick={() => sendModel(model, path, images)}>
+            <Download />
+            Model with textures
+          </Btn>
         </Modal>
       )}
     </div>

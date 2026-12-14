@@ -6,7 +6,14 @@ Create an empty resource pack or datapack, or drop a pack ZIP into the editor. O
 
 ## Blockbench
 
-Open a model and choose **Blockbench**. Download the plugin and use **Plugins → Load Plugin from File** in Blockbench. Exchange Java model JSON using **File → Import from CoolMCTools** and **File → Export to CoolMCTools**. Keep the referenced textures in your pack. The 3D view shows local cuboids and textures. Use JSON for inherited geometry and advanced UVs.
+1. In CoolMCTools, open a model and choose **Blockbench**. Download the plugin and **Model with textures**.
+2. In Blockbench, use **Plugins → Load Plugin from File** to load the script. Use **File → Import from CoolMCTools** to open the `.cmtmodel` file or Java JSON.
+3. In **Tools**, choose **CoolMCTools · Cube tools** for transforms or **CoolMCTools · Texture cubes** to create a texture, import a PNG or apply a project texture. Choose all cubes or the selection, pick faces and optionally open Paint.
+4. Use **File → Export to CoolMCTools with textures**. Import that file into a resource pack. Existing textures are kept unless you choose to replace them.
+
+The web editor also imports Java cube projects in `.bbmodel` format. Embed PNGs in the project to include them. Use Blockbench to convert meshes, animated models or rotated groups to Java cuboids first. Pack ZIPs contain standard Java model JSON and PNGs.
+
+In the web editor, use **V** to move, **S** to resize, **R** to rotate, **P** to move the pivot and **N** to snap two corners together. Click a face, then **Texture** to change its PNG or UV coordinates. **Edit pixels** opens the texture in the pixel editor.
 
 ## Compatibility
 
@@ -16,6 +23,6 @@ A range declares compatibility in [pack.mcmeta](https://www.minecraft.net/en-us/
 
 ## Development
 
-Use Node.js 22.12+ and run `npm ci` followed by `npm run dev`. Run `npm run build` and `npm test` for catalogue and Chrome tests. The optional `npm run test:blockbench` uses the Windows installation or the executable specified by `BLOCKBENCH`. Pushes to main deploy through GitHub Pages.
+Use Node.js 22.12+ and run `npm ci` followed by `npm run dev`. Run `npm run build` and `npm test` for catalogue and Chrome tests. Run `npm run test:scales` for display scaling. The optional `npm run test:models` tests model exchange and uses the Windows installation or the executable specified by `BLOCKBENCH`. Pushes to main deploy through GitHub Pages.
 
 Independent project. Not affiliated with Mojang or Microsoft.

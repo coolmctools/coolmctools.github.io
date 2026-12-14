@@ -7,7 +7,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node tests/versions.mjs && node tests/check.mjs",
-    "test:blockbench": "node tests/blockbench.mjs"
+    "test:blockbench": "node tests/blockbench.mjs",
+    "test:scales": "node tests/scales.mjs",
+    "test:models": "node tests/blockbench.mjs && node tests/model.mjs"
   },
   "repository": {
     "type": "git",

@@ -26,6 +26,7 @@ import {
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import './style.css'
+import './typography'
 import {
   type Pack,
   type Kind,
@@ -47,6 +48,7 @@ import {
 import { canvas, load } from './art'
 import { Btn, Modal, isInput } from './ui'
 import Pixel from './Pixel'
+import { unpackModel } from './exchange'
 import { Settings } from './Settings'
 import { Tree, FileIcon } from './Tree'
 import { Start, NewPack, kindName } from './NewPack'
@@ -94,6 +96,8 @@ function Editor({
     [target, aim] = useState(''),
     [error, warn] = useState(''),
     [pending, queue] = useState<Asset | null>(null)
+  const [textures, attach] = useState<Pack['files']>({})
+  const [overwrite, allowReplace] = useState(false)
   const [sidebar, toggle] = useState(false),
     [raw, source] = useState(false),
     [revision, bump] = useState(0)
@@ -122,6 +126,8 @@ function Editor({
     show('')
     warn('')
     queue(null)
+    attach({})
+    allowReplace(false)
   }
   function switchTo(pack: Pack) {
     write((old) => ({ packs: [pack, ...old.packs.filter((a) => a.id !== pack.id)], id: pack.id }))
@@ -183,7 +189,14 @@ function Editor({
       Object.keys(p.files).some((k) => k.startsWith(key + '/') || key.startsWith(k + '/'))
     )
       throw Error('Use a valid file path without folder conflicts.')
-    patch({ files: { ...p.files, [key]: a }, ...opened(key) })
+    const files = { ...p.files }
+    for (const [name, asset] of Object.entries(textures)) {
+      if (files[name]?.url === asset.url) continue
+      if (!files[name] || overwrite) files[name] = asset
+    }
+    if (Object.keys(textures).length && !/^assets\/[a-z0-9_.-]+\/models\/[a-z0-9_./-]+\.json$/.test(key))
+      throw Error('Use a Java JSON path inside models.')
+    patch({ files: { ...files, [key]: a }, ...opened(key) })
     bump((v) => v + 1)
     toggle(false)
     source(false)
@@ -268,6 +281,21 @@ function Editor({
       let key = '',
         a: Asset = {}
       const name = input.name.toLowerCase().replace(/[^a-z0-9_.-]/g, '_')
+      if (!icon && /\.(cmtmodel|bbmodel)$/i.test(name)) {
+        if (!resource) throw Error('Open a resource pack to import a model.')
+        const { added, asset, target } = await unpackModel(input, p.namespace)
+        attach(added)
+        allowReplace(false)
+        queue(asset)
+        locate(
+          target ||
+            (path.includes('/models/') ? parent(path) : parent(dest('Model'))) +
+              '/' +
+              name.replace(/\.[^.]+$/, '.json'),
+        )
+        show('Save imported file')
+        return
+      }
       if (icon || /^image\//.test(input.type) || /\.(png|jpg|jpeg|webp)$/i.test(name)) {
         const url = URL.createObjectURL(input)
         try {
@@ -433,7 +461,13 @@ function Editor({
             ) : file?.url ? (
               <Pixel path={path} file={file} onChange={update} />
             ) : isModel && !raw ? (
-              <Model files={p.files} path={path} update={(text) => update({ text })} />
+              <Model
+                open={open}
+                version={format('resource', p.max)[0]}
+                files={p.files}
+                path={path}
+                update={(text) => update({ text })}
+              />
             ) : file?.text !== undefined ? (
               <Code
                 path={path}
@@ -604,8 +638,27 @@ function Editor({
                   onChange={(e) => locate(e.target.value)}
                 />
               </label>
+              {pending && Object.keys(textures).length > 0 && (
+                <>
+                  <p>{Object.keys(textures).length} embedded PNGs</p>
+                  {Object.keys(textures).some(
+                    (k) => p.files[k] && p.files[k].url !== textures[k].url,
+                  ) && (
+                    <label className="checkLine">
+                      <input
+                        type="checkbox"
+                        checked={overwrite}
+                        onChange={(e) => allowReplace(e.target.checked)}
+                      />
+                      Replace conflicting textures and their layers
+                    </label>
+                  )}
+                </>
+              )}
               {pending && p.files[location] && (
-                <p className="warning">This will replace the existing file and its layers.</p>
+                <p className="warning">
+                  This will replace the existing file{pending.url ? ' and its layers' : ''}.
+                </p>
               )}
               <button className="primary">
                 {pending
@@ -696,7 +749,7 @@ function Editor({
                 <Upload />
                 {dialog === 'Import icon'
                   ? 'Choose a square image'
-                  : 'Choose a pack ZIP, image, model JSON or file'}
+                  : 'Choose a ZIP, image, Java JSON, .bbmodel or .cmtmodel'}
                 <input
                   type="file"
                   disabled={busy}
