@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, Copy, ImagePlus } from 'lucide-react'
+import { Download, Copy, ImagePlus, Package } from 'lucide-react'
 import { Btn } from './ui'
 import {
   type Pack,
@@ -206,7 +206,9 @@ export function Settings({
               {p.files['pack.png']?.url ? (
                 <img src={p.files['pack.png'].url} />
               ) : (
-                <img src="/mark.svg" />
+                <span className="missingIcon" title="No pack icon">
+                  <Package />
+                </span>
               )}
               <div>
                 <strong>{p.name}.zip</strong>

@@ -305,9 +305,11 @@ export default function Model({
             className="primary"
             onClick={() => {
               const a = cube('#all')
-              const y = el ? Math.min(24, el.to[1]) : 0
-              a.from = [4, y, 4]
-              a.to = [12, y + 8, 12]
+              if (el) {
+                const y = Math.min(24, el.to[1])
+                a.from = [4, y, 4]
+                a.to = [12, y + 8, 12]
+              }
               if (imageKeys.length) assign(a, imageKeys[0])
               pick(els.length)
               els.push(a)
@@ -340,7 +342,11 @@ export default function Model({
             <Trash2 />
           </Btn>
         </div>
-        {!els.length && <p>Parent geometry is inherited in game. Add a cube to define geometry here.</p>}
+        {!els.length && (
+          <p>
+            {model.parent ? 'Parent geometry is inherited in game. ' : ''}Add a cube to start modeling.
+          </p>
+        )}
         {els.map((e: any, n: number) => (
           <Btn key={n} className={'element ' + (index === n ? 'active' : '')} onClick={() => pick(n)}>
             <Box />

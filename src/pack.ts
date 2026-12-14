@@ -56,7 +56,7 @@ export function metadata(p: Pack) {
   return { ...p.extra, pack, credit }
 }
 export function blank(kind: Kind, name: string, namespace: string, max: string): Pack {
-  let p: Pack = {
+  const p: Pack = {
     id: crypto.randomUUID(),
     kind,
     name,
@@ -70,16 +70,10 @@ export function blank(kind: Kind, name: string, namespace: string, max: string):
     active: meta,
     tabs: [meta],
   }
-  if (kind === 'data') {
-    const f = dataPath(max),
-      path = `data/${namespace}/${f}/load.mcfunction`
-    p.files[path] = { text: `# Runs when your datapack loads\nsay ${name} loaded!\n` }
-    p.files[`data/minecraft/tags/${f}/load.json`] = { text: json({ values: [namespace + ':load'] }) }
-    p.active = path
-    p.tabs = [path, meta]
-  } else
+  if (kind === 'data') p.dirs = ['data/' + namespace + '/' + dataPath(max)]
+  else
     p.dirs = ['textures/block' + assetPath(max), 'textures/item' + assetPath(max), 'models'].map(
-      (d) => `assets/${namespace}/${d}`,
+      (d) => 'assets/' + namespace + '/' + d,
     )
   return p
 }
@@ -132,6 +126,10 @@ export function archive(p: Pack) {
     if (!valid(path) || path === meta) throw Error('Invalid path ' + path)
     files[path] = bytes(a)
   }
+  // An empty data/ directory distinguishes a blank datapack from a resource pack
+  // when the two editions of a pack format share the same number.
+  if (p.kind === 'data' && !Object.keys(files).some((path) => path.startsWith('data/')))
+    files['data/'] = new Uint8Array()
   return zipSync(files, { level: 5 })
 }
 export function saveAs(data: Uint8Array, name: string) {
@@ -149,10 +147,12 @@ export function pngURL(data: Uint8Array) {
 export async function readZip(file: File) {
   let total = 0,
     count = 0
+  const dirs = new Set<string>()
   const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
     filter: (e) => {
       if ((total += e.originalSize) > 96 * 1024 * 1024 || ++count > 12000)
         throw Error('Pack exceeds 96 MB or 12,000 files.')
+      if (e.name.endsWith('/')) dirs.add(e.name)
       return !e.name.endsWith('/') && valid(e.name) && !e.name.startsWith('__MACOSX/')
     },
   })
@@ -162,7 +162,10 @@ export async function readZip(file: File) {
   const extra = JSON.parse(strFromU8(entries[root])),
     m = extra.pack,
     prefix = root.slice(0, -meta.length)
-  const kind = paths.some((path) => path.startsWith(prefix + 'data/')) ? 'data' : 'resource'
+  const kind =
+    dirs.has(prefix + 'data/') || paths.some((path) => path.startsWith(prefix + 'data/'))
+      ? 'data'
+      : 'resource'
   const match = (value: any) => {
     const [major, minor] = Array.isArray(value) ? value : [value, 0]
     const same = catalog.filter((v) => major > 0 && major === v[kind === 'data' ? 3 : 1])

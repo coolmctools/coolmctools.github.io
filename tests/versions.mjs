@@ -18,6 +18,10 @@ try {
     for (const v of targets) {
       const pack = blank(kind, 'Test', 'test', v[0])
       const exported = unzipSync(archive(pack))
+      assert.deepEqual(
+        Object.keys(exported).filter((k) => !k.endsWith('/')),
+        ['pack.mcmeta'],
+      )
       const result = JSON.parse(strFromU8(exported['pack.mcmeta']))
       assert.equal(result.credit, credit)
       assert.deepEqual(check(pack), [])

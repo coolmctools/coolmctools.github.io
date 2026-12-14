@@ -25,7 +25,6 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
-import '@fontsource/vt323/latin-400.css'
 import './style.css'
 import {
   type Pack,
@@ -35,8 +34,6 @@ import {
   bytes,
   saveAs,
   meta,
-  latest,
-  blank,
   json,
   check,
   base,
@@ -47,19 +44,47 @@ import {
   readZip,
   format,
 } from './pack'
-import { starter, canvas, cube, load } from './art'
+import { canvas, load } from './art'
 import { Btn, Modal, isInput } from './ui'
 import Pixel from './Pixel'
-import { Settings, Versions } from './Settings'
+import { Settings } from './Settings'
 import { Tree, FileIcon } from './Tree'
+import { Start, NewPack, kindName } from './NewPack'
+import { migrate, type State } from './session'
 const Model = lazy(() => import('./Model')),
   Code = lazy(() => import('./Code'))
-type State = { packs: Pack[]; id: string }
-const kindName = (kind: Kind) => (kind === 'data' ? 'Datapack' : 'Resource pack')
 const dbKey = 'coolmctools-v1'
 function App({ initial }: { initial: State }) {
   const [state, write] = useState(initial),
     [status, saved] = useState('Saving…')
+  useEffect(() => {
+    if (state === initial && !state.packs.length) return
+    let current = true
+    saved('Saving…')
+    set(dbKey, state).then(
+      () => {
+        if (current) saved('Saved locally')
+      },
+      () => {
+        if (current) saved('Save failed')
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [state, initial])
+  if (!state.packs.length) return <Start open={(pack) => write({ packs: [pack], id: pack.id })} />
+  return <Editor state={state} write={write} status={status} />
+}
+function Editor({
+  state,
+  write,
+  status,
+}: {
+  state: State
+  write: React.Dispatch<React.SetStateAction<State>>
+  status: string
+}) {
   const { packs, id } = state,
     p = packs.find((a) => a.id === id)!,
     path = p.active,
@@ -72,8 +97,7 @@ function App({ initial }: { initial: State }) {
   const [sidebar, toggle] = useState(false),
     [raw, source] = useState(false),
     [revision, bump] = useState(0)
-  const [kind, choose] = useState<Kind>('resource'),
-    [version, pin] = useState(latest)
+  const [kind, choose] = useState<Kind>('resource')
   const [type, select] = useState('Texture'),
     [location, locate] = useState('')
   const [busy, working] = useState(false)
@@ -142,7 +166,6 @@ function App({ initial }: { initial: State }) {
     aim(key)
     if (name === 'New pack') {
       choose(p.kind)
-      pin(latest)
     }
     if (name === 'New file' || name === 'New folder') {
       const t = name === 'New folder' ? 'Folder' : resource ? 'Texture' : 'Function'
@@ -166,7 +189,7 @@ function App({ initial }: { initial: State }) {
     source(false)
     close()
   }
-  function create() {
+  function create(form: FormData) {
     const key = location.trim()
     if (
       !valid(key) ||
@@ -203,22 +226,20 @@ function App({ initial }: { initial: State }) {
       return
     }
     const dataVersion = format('data', p.max)[0]
-    const result =
-      dataVersion >= 35 ? { id: 'minecraft:stick', count: 2 } : { item: 'minecraft:stick', count: 2 }
+    const ingredient = String(form.get('ingredient') || '')
+    const item = String(form.get('result') || '')
+    const count = Number(form.get('count') || 1)
     const recipe = {
       type: 'minecraft:crafting_shapeless',
-      ingredients: [dataVersion < 57 ? { item: 'minecraft:oak_planks' } : 'minecraft:oak_planks'],
-      result,
+      ingredients: [dataVersion < 57 ? { item: ingredient } : ingredient],
+      result: dataVersion >= 35 ? { id: item, count } : { item, count },
     }
     const templates: Record<string, string> = {
       Recipe: json(recipe),
       Animation: json({ animation: { frametime: 2 } }),
-      Function: '# ' + base(key) + '\n',
+      Function: '',
       Tag: json({ values: [] }),
-      Model: json({
-        textures: { all: 'minecraft:block/stone', particle: '#all' },
-        elements: [cube('#all')],
-      }),
+      Model: json({ textures: {}, elements: [] }),
       JSON: '{}',
       Text: '',
     }
@@ -300,21 +321,6 @@ function App({ initial }: { initial: State }) {
       warn(String(e))
     }
   }
-  useEffect(() => {
-    let current = true
-    saved('Saving…')
-    set(dbKey, state).then(
-      () => {
-        if (current) saved('Saved locally')
-      },
-      () => {
-        if (current) saved('Save failed')
-      },
-    )
-    return () => {
-      current = false
-    }
-  }, [state])
   useEffect(() => {
     tab.current?.querySelector('.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [path, id])
@@ -475,11 +481,7 @@ function App({ initial }: { initial: State }) {
                       </small>
                       {a.id === id && <Check />}
                     </Btn>
-                    <Btn
-                      title={'Delete ' + a.name}
-                      disabled={packs.length === 1}
-                      onClick={() => action('Delete pack', a.id)}
-                    >
+                    <Btn title={'Delete ' + a.name} onClick={() => action('Delete pack', a.id)}>
                       <Trash2 />
                     </Btn>
                   </div>
@@ -491,57 +493,7 @@ function App({ initial }: { initial: State }) {
               </Btn>
             </>
           )}
-          {dialog === 'New pack' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                const data = new FormData(e.currentTarget)
-                const name = String(data.get('name')).trim(),
-                  ns = String(data.get('ns'))
-                if (!name || !valid(ns)) return warn('Enter a valid name and namespace.')
-                switchTo(blank(kind, name, ns, version))
-              }}
-            >
-              <div className="switch row">
-                {(['resource', 'data'] as Kind[]).map((k) => (
-                  <Btn
-                    className={k === kind ? 'active' : ''}
-                    key={k}
-                    onClick={() => {
-                      choose(k)
-                      pin(latest)
-                    }}
-                  >
-                    {kindName(k)}
-                  </Btn>
-                ))}
-              </div>
-              <label>
-                Pack name
-                <input required autoFocus name="name" placeholder="My pack" />
-              </label>
-              <label>
-                Namespace
-                <input
-                  required
-                  key={kind}
-                  name="ns"
-                  pattern="[a-z0-9_.\-]+"
-                  defaultValue={kind === 'resource' ? 'minecraft' : 'my_pack'}
-                />
-              </label>
-              <label>
-                Minecraft version
-                <Versions value={version} kind={kind} select={pin} />
-              </label>
-              <p>
-                {kind === 'resource'
-                  ? 'Use minecraft to replace vanilla assets.'
-                  : 'Includes a load function and its function tag.'}
-              </p>
-              <button className="primary">Create pack</button>
-            </form>
-          )}
+          {dialog === 'New pack' && <NewPack initial={kind} open={switchTo} />}
           {['New file', 'New folder', 'Rename or move', 'Save imported file'].includes(dialog) && (
             <form
               onSubmit={(e) => {
@@ -551,7 +503,7 @@ function App({ initial }: { initial: State }) {
                     if (pending.url && !location.endsWith('.png'))
                       throw Error('Textures need a .png extension.')
                     put(location, pending)
-                  } else create()
+                  } else create(new FormData(e.currentTarget))
                 } catch (err) {
                   warn(String(err))
                 }
@@ -576,6 +528,22 @@ function App({ initial }: { initial: State }) {
                     ))}
                   </select>
                 </label>
+              )}
+              {type === 'Recipe' && dialog === 'New file' && (
+                <>
+                  <label>
+                    Ingredient ID
+                    <input required name="ingredient" pattern="([a-z0-9_.\-]+:)?[a-z0-9_.\/\-]+" />
+                  </label>
+                  <label>
+                    Result ID
+                    <input required name="result" pattern="([a-z0-9_.\-]+:)?[a-z0-9_.\/\-]+" />
+                  </label>
+                  <label>
+                    Count
+                    <input required name="count" type="number" min="1" max="64" defaultValue="1" />
+                  </label>
+                </>
               )}
               {type === 'Animation' && dialog === 'New file' && (
                 <p>
@@ -714,7 +682,7 @@ function App({ initial }: { initial: State }) {
                 className="danger"
                 onClick={() => {
                   const left = packs.filter((a) => a.id !== target)
-                  write({ packs: left, id: target === id ? left[0].id : id })
+                  write({ packs: left, id: target === id ? left[0]?.id || '' : id })
                   close()
                 }}
               >
@@ -817,10 +785,7 @@ async function init() {
   try {
     state = await get<State>(dbKey)
   } catch {}
-  if (!state) {
-    const packs = starter()
-    state = { packs, id: packs[0].id }
-  }
+  state = state ? await migrate(state) : { packs: [], id: '' }
   createRoot(document.getElementById('root')!).render(<App initial={state} />)
 }
 init()
